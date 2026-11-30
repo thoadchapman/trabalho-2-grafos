@@ -1,0 +1,22 @@
+﻿# Executáveis compilados
+arvore
+arvore.exe
+*.out
+*.app
+
+# Arquivos objeto e intermediários de compilação
+*.o
+*.obj
+
+# Saídas de execução e experimentos locais
+resultados.csv
+*.log
+
+# Pastas de IDEs e editores
+.vscode/
+.idea/
+*.swp
+
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db
