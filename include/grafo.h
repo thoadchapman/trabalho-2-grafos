@@ -16,7 +16,7 @@ public:
     const std::vector<int>& adj(int v) const;
     int grau(int v) const;
     bool existeAresta(int u, int v) const;
-
+    int verticeMaiorGrau() const;
 private:
     int numVertices;
     int numArestas;
