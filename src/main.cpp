@@ -7,35 +7,107 @@
 #include "leitura.h"
 #include "verificador.h"
 #include "algoritmos.h"
+#include <sstream>
+#include <string>
+#include <vector>
 
-void imprimirCSAcademy(const Solucao& sol) {
-    for (const auto& [u, v] : sol.arestas) {
-        std::cout << u << " " << v << "\n";
+using namespace std;
+
+void imprimirCSAcademy(const Solucao &sol)
+{
+    for (const auto &[u, v] : sol.arestas)
+    {
+        cout << u << " " << v << "\n";
     }
 }
 
-int main(int argc, char* argv[]) {
-    if (argc < 3) {
-        std::cerr << "Uso: " << argv[0] << " <instancia> <guloso|rand|reativo> [alpha] [iter] [bloco] [semente]\n";
+// Converte "0.05,0.15,0.30" em {0.05, 0.15, 0.30}.
+// Lanca excecao se algum valor estiver fora de [0, 1] ou se a lista ficar vazia.
+vector<double> lerAlphas(const string &texto)
+{
+    vector<double> alphas;
+    stringstream ss(texto);
+    string item;
+    while (getline(ss, item, ','))
+    {
+        double a = stod(item);
+        if (a < 0.0 || a > 1.0)
+        {
+            throw invalid_argument("alpha fora do intervalo" + item);
+        }
+        alphas.push_back(a);
+    }
+    if (alphas.empty())
+    {
+        throw invalid_argument("lista de alphas vazia");
+    }
+    return alphas;
+}
+
+// Junta os alphas com ';' para nao quebrar as colunas do CSV.
+string alphasParaTexto(const vector<double> &alphas)
+{
+    ostringstream out;
+    for (size_t i = 0; i < alphas.size(); i++)
+    {
+        if (i > 0)
+            out << ";";
+        out << alphas[i];
+    }
+    return out.str();
+}
+
+int main(int argc, char *argv[])
+{
+    if (argc < 3)
+    {
+        cerr << "Uso " << argv[0] << "<instancia><guloso|rand|reativo> [alpha(s)] [iter] [bloco] [semente]\n"
+             << "  rand:    alpha unico, ex.: 0.15\n"
+             << "  reativo: lista separada por virgula, ex.: 0.05,0.15,0.30\n";
         return 1;
     }
 
-    std::string arquivoInstancia = argv[1];
-    std::string modo = argv[2];
+    string arquivoInstancia = argv[1];
+    string modo = argv[2];
 
-    double alpha = (argc > 3) ? std::stod(argv[3]) : 0.05;
-    int iteracoes = (argc > 4) ? std::stoi(argv[4]) : 30;
-    int bloco = (argc > 5) ? std::stoi(argv[5]) : 30;
+    // randomizado >=30 iteracoes e reativo >=300 com blocos de 30 a 50
+    string textoAlpha = (argc > 3) ? argv[3] : (modo == "reativo" ? "0.05,0.15,0.30" : "0.05");
+    int iteracoes = (argc > 4) ? stoi(argv[4]) : (modo == "reativo" ? 300 : 30);
+    int bloco = (argc > 5) ? stoi(argv[5]) : 30;
 
-    // Gerador de semente: usa parâmetro de linha de comando ou timestamp
-    unsigned int seed;
-    if (argc > 6) {
-        seed = static_cast<unsigned int>(std::stoul(argv[6]));
-    } else {
-        seed = static_cast<unsigned int>(std::chrono::system_clock::now().time_since_epoch().count());
+    vector<double> alphas;
+    try
+    {
+        alphas = lerAlphas(textoAlpha);
     }
-    std::cout << "Semente utilizada: " << seed << "\n";
-    std::mt19937 rng(seed);
+    catch (const exception &e)
+    {
+        cerr << "Parametro alpha invalido" << e.what() << "\n";
+        return 1;
+    }
+    if (modo == "rand" && alphas.size() != 1)
+    {
+        cerr << "o modo ran recebe um unico alpha\n";
+        return 1;
+    }
+    if (iteracoes <= 0 || bloco <= 0)
+    {
+        cerr << "iter e bloco devem ser positivos\n";
+        return 1;
+    }
+
+    // gerador de semente: usa parametro da linha de comando ou timestamp
+    unsigned int seed;
+    if (argc > 6)
+    {
+        seed = static_cast<unsigned int>(stoul(argv[6]));
+    }
+    else
+    {
+        seed = static_cast<unsigned int>(chrono::system_clock::now().time_since_epoch().count());
+    }
+    cout << "Semente utilizada" << seed << "\n";
+    mt19937 rgn(seed);
 
     Grafo g = lerInstancia(arquivoInstancia);
 
@@ -43,43 +115,56 @@ int main(int argc, char* argv[]) {
     double media = 0.0;
     double alphaMelhor = -1.0;
 
-    auto inicio = std::chrono::high_resolution_clock::now();
+    auto inicio = chrono::high_resolution_clock::now();
 
-    if (modo == "guloso") {
+    if (modo == "guloso")
+    {
         melhorSol = guloso(g);
         media = melhorSol.valor;
-    } else if (modo == "rand") {
-        ResultadoExecucao res = gulosoRandomizado(g, alpha, iteracoes, rng);
-        melhorSol = res.melhor;
-        media = res.media;
-    } else if (modo == "reativo") {
-        std::vector<double> alphas = {0.05, 0.15, 0.30};
-        ResultadoExecucao res = gulosoReativo(g, alphas, iteracoes, bloco, rng);
+    }
+    else if (modo == "rand")
+    {
+        ResultadoExecucao res = gulosoRandomizado(g, alphas[0], iteracoes, rgn);
         melhorSol = res.melhor;
         media = res.media;
         alphaMelhor = res.alphaMelhor;
-    } else {
-        std::cerr << "Modo desconhecido: " << modo << "\n";
+    }
+    else if (modo == "reativo")
+    {
+        ResultadoExecucao res = gulosoReativo(g, alphas, iteracoes, bloco, rgn);
+        melhorSol = res.melhor;
+        media = res.media;
+        alphaMelhor = res.alphaMelhor;
+    }
+    else
+    {
+        cerr << "Modo desconhecido" << modo << "\n";
         return 1;
     }
 
-    auto fim = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> duracao = fim - inicio;
+    auto fim = chrono::high_resolution_clock::now();
+    chrono::duration<double> duracao = fim - inicio;
 
-    // Verificação de Corretude
-    std::string erro;
-    if (!verifica(g, melhorSol, erro)) {
-        std::cerr << "[FALHA VERIFICADOR] Solucao invalida: " << erro << "\n";
+    // verificacao
+    string erro;
+    if (!verifica(g, melhorSol, erro))
+    {
+        cerr << "[Falha verificador] Solucao invalida: " << erro << "\n";
         return 2;
     }
-    std::cout << "[SUCESSO] Solucao verificada com sucesso! Folhas: " << melhorSol.valor << "\n";
+    cout << "[Sucesso] Solucao verificada com sucesso! Folhas: " << melhorSol.valor << "\n";
+    if (modo == "reativo")
+    {
+        cout << "Alpha da melhor solucao: " << alphaMelhor << "\n";
+    }
 
-    // Impressão CSV (compatível com a planilha)
-    // Colunas: data/hora, instancia, algoritmo, alpha, iteracoes, bloco, semente, tempo_s, melhor_valor, media
-    std::ofstream csv("resultados.csv", std::ios::app);
-    csv << arquivoInstancia << "," << modo << "," << alpha << "," << iteracoes << "," 
-        << bloco << "," << seed << "," << std::fixed << std::setprecision(4) 
-        << duracao.count() << "," << melhorSol.valor << "," << media << "\n";
+    // impressao CSV
+    // Colunas:instancia,algoritmo,alphas,iteracoes,bloco,semente,tempo_s,
+    // melhor_valor,media,alpha_melhor
+    ofstream csv("resultados.csv", ios::app);
+    csv << arquivoInstancia << "," << modo << "," << alphasParaTexto(alphas) << ","
+        << iteracoes << "," << bloco << "," << seed << "," << fixed << setprecision(4) << duracao.count() << ","
+        << melhorSol.valor << "," << media << "," << alphaMelhor << "\n";
 
     return 0;
 }

@@ -1,4 +1,5 @@
 ﻿#include "algoritmos.h"
+#include <cmath>
 int desempataLCR(const std::vector<int> &lcr_idx, const std::vector<int> &candidatos)
 {
     int melhor_posicao_lcr = 0;
