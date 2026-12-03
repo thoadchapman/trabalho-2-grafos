@@ -32,12 +32,13 @@ bool Grafo::existeAresta(int u, int v) const
         return false;
     return std::binary_search(listaAdj[u].begin(), listaAdj[u].end(), v);
 }
+
 int Grafo::verticeMaiorGrau() const
 {
     int vertice_maior_grau = 0;
     for (int i = 1; i < numVertices; i++)
     {
-        if (this->grau(i) > vertice_maior_grau)
+        if (this->grau(i) > this->grau(vertice_maior_grau))
         {
             vertice_maior_grau = i;
         }

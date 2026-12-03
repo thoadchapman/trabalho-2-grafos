@@ -11,3 +11,5 @@ $(TARGET): $(SRC)
 
 clean:
     rm -f $(TARGET) resultados.csv
+
+.PHONY: all clean
