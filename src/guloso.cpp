@@ -170,11 +170,52 @@ ResultadoExecucao gulosoRandomizado(const Grafo &g, double alpha, int iteracoes,
         res.media /= iteracoes;
     return res;
 }
-
+void atualizarPesos(int size, int delta, double melhor_valor, std::discrete_distribution<> &dist, const std::vector<double> &soma_valores, const std::vector<int> &contadores, std::vector<double> &pesos)
+{
+    double soma_q = 0.0;
+    for (int l = 0; l < size; l++)
+    {
+        if (contadores[l] == 0)
+            pesos[l] = 1.0;
+        else
+        {
+            double media_atual = soma_valores[l] / static_cast<double>(contadores[l]);
+            pesos[l] = std::pow((media_atual / melhor_valor), delta);
+        }
+        soma_q += pesos[l];
+    }
+    for (int l = 0; l < size; l++)
+    {
+        pesos[l] /= soma_q;
+    }
+    dist.param(std::discrete_distribution<>::param_type(pesos.begin(), pesos.end()));
+}
 ResultadoExecucao gulosoReativo(const Grafo &g, const std::vector<double> &alphas,
                                 int iteracoes, int bloco, std::mt19937 &rng)
 {
+    int delta = 2;
     ResultadoExecucao res;
-    // TODO: Implementar atualização das probabilidades a cada 'bloco' iterações
+    res.media = 0.0;
+    std::vector<double> soma_valores(alphas.size(), 0.0);
+    std::vector<int> cont_alpha(alphas.size(), 0);
+    std::vector<double> pesos(alphas.size(), 1.0);
+    std::discrete_distribution<> dist(pesos.begin(), pesos.end());
+    for (int i = 0; i < iteracoes; i++)
+    {
+        int k = dist(rng);
+        Solucao sol = construtivo(g, alphas[k], rng);
+        soma_valores[k] += sol.valor;
+        cont_alpha[k]++;
+        res.media += sol.valor;
+        if ((i == 0) || (sol.valor > res.melhor.valor))
+        {
+            res.melhor = sol;
+            res.alphaMelhor = alphas[k];
+        }
+        if ((i + 1) % bloco == 0)
+            atualizarPesos(alphas.size(), delta, res.melhor.valor, dist, soma_valores, cont_alpha, pesos);
+    }
+    if (iteracoes > 0)
+        res.media /= iteracoes;
     return res;
 }
