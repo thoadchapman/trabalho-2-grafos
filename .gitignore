@@ -1,6 +1,8 @@
 ﻿# Executáveis compilados
 arvore
 arvore.exe
+teste_verificador
+teste_verificador.exe
 *.out
 *.app
 
