@@ -8,7 +8,7 @@
 
 // 1. Guloso Puro
 // Escolhe sempre a folha da árvore com maior k (vizinhos fora). Desempate: menor índice.
-Solucao guloso(const Grafo &g);
+Solucao guloso(const Grafo &g, bool mostrarPassos = false);
 
 // 2. Guloso Randomizado (com LRC baseada em alpha)
 ResultadoExecucao gulosoRandomizado(const Grafo &g, double alpha, int iteracoes, std::mt19937 &rng);

@@ -60,6 +60,15 @@ string alphasParaTexto(const vector<double> &alphas)
 
 int main(int argc, char *argv[])
 {
+
+    // --passos (sempre o ultimo argumento): mostra o guloso passo a passo
+    bool mostrarPassos = false;
+    if (argc > 1 && string(argv[argc - 1]) == "--passos")
+    {
+        mostrarPassos = true;
+        argc--; // esconde a flag do resto da leitura de argumentos
+    }
+
     if (argc < 3)
     {
                 cerr << "Uso: " << argv[0] << " <instancia> <guloso|rand|reativo> [alpha(s)] [iter] [bloco] [semente]\n"
@@ -125,7 +134,7 @@ int main(int argc, char *argv[])
 
     if (modo == "guloso")
     {
-        melhorSol = guloso(g);
+        melhorSol = guloso(g, mostrarPassos);
         media = melhorSol.valor;
     }
     else if (modo == "rand")

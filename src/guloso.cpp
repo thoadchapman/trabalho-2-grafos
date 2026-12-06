@@ -1,6 +1,8 @@
 ﻿#include "algoritmos.h"
 #include <stdexcept>
 #include <cmath>
+#include <iostream>
+
 int desempataLCR(const std::vector<int> &lcr_idx, const std::vector<int> &candidatos)
 {
     int melhor_posicao_lcr = 0;
@@ -118,7 +120,18 @@ int selecionarMelhorCandidato(const std::vector<int> &candidatos, const Grafo &g
         sorteado = aleatorio((lcr_idx.size() - 1), rng);
     return lcr_idx[sorteado];
 }
-Solucao construtivo(const Grafo &g, double alpha, std::mt19937 &rng)
+
+void imprimirCandidatos(int passo, const std::vector<int> &candidatos, const Grafo &g, const std::vector<bool> &na_arvore)
+{
+    std::cout << "Passo " << passo << " - candidatos (vertice:k):";
+    for (int c : candidatos)
+    {
+        std::cout << " " << c << ":" << grauNaoDominado(g.adj(c), na_arvore);
+    }
+    std::cout << "\n";
+}
+
+Solucao construtivo(const Grafo &g, double alpha, std::mt19937 &rng, bool mostrarPassos = false)
 {
     Solucao sol;
     size_t max_arestas = static_cast<size_t>(g.n() - 1);
@@ -129,35 +142,56 @@ Solucao construtivo(const Grafo &g, double alpha, std::mt19937 &rng)
     int raiz = g.verticeMaiorGrau();
 
     na_arvore[raiz] = true;
+    if (mostrarPassos)
+        std::cout << "Raiz: " << raiz << " (grau " << g.grau(raiz) << ") -> arestas:";
     for (int vizinho : g.adj(raiz))
     {
         conectarVertice(raiz, vizinho, na_arvore, candidatos, sol.arestas);
+        if (mostrarPassos)
+            std::cout << " " << raiz << "-" << vizinho;
     }
+    if (mostrarPassos)
+        std::cout << "\n";
 
+    int passo = 1;
     while (sol.arestas.size() < max_arestas)
     {
         if (candidatos.empty())
         {
             throw std::runtime_error("grafo desconexo: nao existe arvore geradora");
         }
+        if (mostrarPassos)
+            imprimirCandidatos(passo, candidatos, g, na_arvore);
+
         int idx_escolhido = selecionarMelhorCandidato(candidatos, g, na_arvore, alpha, rng);
         int vertice_atual = candidatos[idx_escolhido];
         removerCandidato(idx_escolhido, candidatos);
+
+        if (mostrarPassos)
+            std::cout << "  escolhido: " << vertice_atual << " -> arestas:";
         for (int v : g.adj(vertice_atual))
         {
             if (!na_arvore[v])
             {
                 conectarVertice(vertice_atual, v, na_arvore, candidatos, sol.arestas);
+                if (mostrarPassos)
+                    std::cout << " " << vertice_atual << "-" << v;
             }
         }
+        if (mostrarPassos)
+            std::cout << "\n";
+        passo++;
     }
     sol.valor = contarFolhas(g.n(), sol.arestas);
+    if (mostrarPassos)
+        std::cout << "Arvore completa com " << sol.arestas.size() << " arestas e " << sol.valor << " folhas\n";
     return sol;
 }
-Solucao guloso(const Grafo &g)
+
+Solucao guloso(const Grafo &g, bool mostrarPassos)
 {
     std::mt19937 rng_dummy(0);
-    return construtivo(g, 0.0, rng_dummy);
+    return construtivo(g, 0.0, rng_dummy, mostrarPassos);
 }
 ResultadoExecucao gulosoRandomizado(const Grafo &g, double alpha, int iteracoes, std::mt19937 &rng)
 {
