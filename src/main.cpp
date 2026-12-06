@@ -10,6 +10,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <ctime>
 
 using namespace std;
 
@@ -157,14 +158,26 @@ int main(int argc, char *argv[])
     {
         cout << "Alpha da melhor solucao: " << alphaMelhor << "\n";
     }
+    cout << "Arestas da arvore (formato csacademy):\n";
+    imprimirCSAcademy(melhorSol);
 
     // impressao CSV
-    // Colunas:instancia,algoritmo,alphas,iteracoes,bloco,semente,tempo_s,
-    // melhor_valor,media,alpha_melhor
+    // colunas
+    // data, hora, instancia e outros parametros
+
+    time_t agora = time(nullptr);
+    char dataHora[20];
+    strftime(dataHora, sizeof(dataHora), "%Y-%m-%d %H:%M:%S", localtime(&agora));
+
+    bool arquivoNovo = !ifstream("resultados.csv").good();
     ofstream csv("resultados.csv", ios::app);
-    csv << arquivoInstancia << "," << modo << "," << alphasParaTexto(alphas) << ","
+    if (arquivoNovo)
+    {
+        csv << "datahora,instancia,algoritmo,alphas,iteracoes,bloco,semente,tempo_s,"
+            << "melhor_valor,media,alpha_melhor\n";
+    }
+    csv << dataHora << "," << arquivoInstancia << "," << modo << "," << alphasParaTexto(alphas) << ","
         << iteracoes << "," << bloco << "," << seed << "," << fixed << setprecision(4) << duracao.count() << ","
         << melhorSol.valor << "," << media << "," << alphaMelhor << "\n";
-
     return 0;
 }
