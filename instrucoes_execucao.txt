@@ -1,0 +1,36 @@
+COMO COMPILAR E EXECUTAR (Linux)
+
+Requisitos: g++ 7 ou superior (C++17) e make.
+
+1) Compilar
+   make
+   Gera o executavel ./arvore
+
+2) Executar
+   ./arvore <instancia> <guloso|rand|reativo> [alpha(s)] [iteracoes] [bloco] [semente]
+
+   Exemplos:
+   ./arvore instancias/Existing_Instances/V0030_d10.txt guloso
+   ./arvore instancias/Existing_Instances/V0030_d10.txt rand 0.15 30
+   ./arvore instancias/Existing_Instances/V0030_d10.txt reativo 0.05,0.15,0.30 300 30
+
+   Parametros:
+   - alpha(s): rand recebe um unico alpha; reativo recebe uma lista separada por virgula
+   - iteracoes: padrao 30 (rand) e 300 (reativo)
+   - bloco: iteracoes entre atualizacoes das probabilidades do reativo (padrao 30)
+   - semente: opcional; sem ela a semente vem da data/hora e e impressa na tela
+
+3) Saida
+   - Na tela: semente, resultado do verificador, numero de folhas e as arestas
+     da arvore no formato do csacademy
+   - Em resultados.csv: uma linha por execucao com data/hora, instancia,
+     algoritmo, parametros, semente, tempo, melhor valor, media e alpha da melhor
+
+4) Rodar todos os experimentos do relatorio
+   ./rodar_experimentos.sh
+
+5) Testes do verificador
+   make teste
+
+6) Limpar
+   make clean
