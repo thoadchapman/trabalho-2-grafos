@@ -1,4 +1,5 @@
 ﻿#include "algoritmos.h"
+#include <stdexcept>
 #include <cmath>
 int desempataLCR(const std::vector<int> &lcr_idx, const std::vector<int> &candidatos)
 {
@@ -16,7 +17,7 @@ int desempataLCR(const std::vector<int> &lcr_idx, const std::vector<int> &candid
     }
     return melhor_posicao_lcr;
 }
-int grauNaoDominado(const std::vector<int> vizinhos, const std::vector<bool> &na_arvore)
+int grauNaoDominado(const std::vector<int> &vizinhos, const std::vector<bool> &na_arvore)
 {
     int grau = 0;
     for (int vizinho : vizinhos)
@@ -120,7 +121,7 @@ int selecionarMelhorCandidato(const std::vector<int> &candidatos, const Grafo &g
 Solucao construtivo(const Grafo &g, double alpha, std::mt19937 &rng)
 {
     Solucao sol;
-    int max_arestas = static_cast<size_t>(g.n() - 1);
+    size_t max_arestas = static_cast<size_t>(g.n() - 1);
     sol.arestas.reserve(max_arestas);
     std::vector<bool> na_arvore(g.n(), false);
     std::vector<int> candidatos;
@@ -135,6 +136,10 @@ Solucao construtivo(const Grafo &g, double alpha, std::mt19937 &rng)
 
     while (sol.arestas.size() < max_arestas)
     {
+        if (candidatos.empty())
+        {
+            throw std::runtime_error("grafo desconexo: nao existe arvore geradora");
+        }
         int idx_escolhido = selecionarMelhorCandidato(candidatos, g, na_arvore, alpha, rng);
         int vertice_atual = candidatos[idx_escolhido];
         removerCandidato(idx_escolhido, candidatos);
