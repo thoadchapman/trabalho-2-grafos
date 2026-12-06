@@ -34,7 +34,7 @@ vector<double> lerAlphas(const string &texto)
         double a = stod(item);
         if (a < 0.0 || a > 1.0)
         {
-            throw invalid_argument("alpha fora do intervalo" + item);
+            throw invalid_argument("alpha fora do intervalo: " + item);
         }
         alphas.push_back(a);
     }
@@ -62,7 +62,7 @@ int main(int argc, char *argv[])
 {
     if (argc < 3)
     {
-        cerr << "Uso " << argv[0] << "<instancia><guloso|rand|reativo> [alpha(s)] [iter] [bloco] [semente]\n"
+                cerr << "Uso: " << argv[0] << " <instancia> <guloso|rand|reativo> [alpha(s)] [iter] [bloco] [semente]\n"
              << "  rand:    alpha unico, ex.: 0.15\n"
              << "  reativo: lista separada por virgula, ex.: 0.05,0.15,0.30\n";
         return 1;
@@ -83,18 +83,23 @@ int main(int argc, char *argv[])
     }
     catch (const exception &e)
     {
-        cerr << "Parametro alpha invalido" << e.what() << "\n";
+        cerr << "Parametro alpha invalido: " << e.what() << "\n";
         return 1;
     }
     if (modo == "rand" && alphas.size() != 1)
     {
-        cerr << "o modo ran recebe um unico alpha\n";
+        cerr << "o modo rand recebe um unico alpha\n";
         return 1;
     }
     if (iteracoes <= 0 || bloco <= 0)
     {
         cerr << "iter e bloco devem ser positivos\n";
         return 1;
+    }
+
+    if (modo == "reativo" && (bloco < 30 || bloco > 50))
+    {
+        cerr << "Aviso: o enunciado pede blocos de 30 a 50 iteracoes (recebido " << bloco << ")\n";
     }
 
     // gerador de semente: usa parametro da linha de comando ou timestamp
@@ -107,7 +112,7 @@ int main(int argc, char *argv[])
     {
         seed = static_cast<unsigned int>(chrono::system_clock::now().time_since_epoch().count());
     }
-    cout << "Semente utilizada" << seed << "\n";
+    cout << "Semente utilizada: " << seed << "\n";
     mt19937 rgn(seed);
 
     Grafo g = lerInstancia(arquivoInstancia);
@@ -139,7 +144,7 @@ int main(int argc, char *argv[])
     }
     else
     {
-        cerr << "Modo desconhecido" << modo << "\n";
+        cerr << "Modo desconhecido: " << modo << "\n";
         return 1;
     }
 
@@ -176,8 +181,14 @@ int main(int argc, char *argv[])
         csv << "datahora,instancia,algoritmo,alphas,iteracoes,bloco,semente,tempo_s,"
             << "melhor_valor,media,alpha_melhor\n";
     }
-    csv << dataHora << "," << arquivoInstancia << "," << modo << "," << alphasParaTexto(alphas) << ","
-        << iteracoes << "," << bloco << "," << seed << "," << fixed << setprecision(4) << duracao.count() << ","
-        << melhorSol.valor << "," << media << "," << alphaMelhor << "\n";
+    csv << dataHora << "," << arquivoInstancia << "," << modo << ","
+        << (modo == "guloso" ? "" : alphasParaTexto(alphas)) << ","
+        << (modo == "guloso" ? "" : to_string(iteracoes)) << ","
+        << (modo == "reativo" ? to_string(bloco) : "") << ","
+        << seed << "," << fixed << setprecision(4) << duracao.count() << ","
+        << melhorSol.valor << "," << media << ",";
+    if (modo != "guloso")
+        csv << alphaMelhor;
+    csv << "\n";
     return 0;
 }
