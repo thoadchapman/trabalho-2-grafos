@@ -1,36 +1,47 @@
 COMO COMPILAR E EXECUTAR (Linux)
 
-Requisitos: g++ 7 ou superior (C++17) e make.
+Requisitos: g++ 7 ou superior (C++17), make e python3 (so para consolidar os resultados).
 
 1) Compilar
    make
    Gera o executavel ./arvore
 
 2) Executar
-   ./arvore <instancia> <guloso|rand|reativo> [alpha(s)] [iteracoes] [bloco] [semente]
+   ./arvore <instancia> <guloso|rand|reativo> [alpha(s)] [iteracoes] [bloco] [semente] [--passos]
 
    Exemplos:
    ./arvore instancias/Existing_Instances/V0030_d10.txt guloso
    ./arvore instancias/Existing_Instances/V0030_d10.txt rand 0.15 30
    ./arvore instancias/Existing_Instances/V0030_d10.txt reativo 0.05,0.15,0.30 300 30
+   ./arvore instancias_pequenas/g1.txt guloso --passos
 
    Parametros:
    - alpha(s): rand recebe um unico alpha; reativo recebe uma lista separada por virgula
    - iteracoes: padrao 30 (rand) e 300 (reativo)
-   - bloco: iteracoes entre atualizacoes das probabilidades do reativo (padrao 30)
+   - bloco: iteracoes entre atualizacoes das probabilidades do reativo (padrao 30; use de 30 a 50)
    - semente: opcional; sem ela a semente vem da data/hora e e impressa na tela
+   - --passos: opcional e sempre o ultimo argumento; mostra o guloso passo a passo
+     (candidatos com o numero de vizinhos fora da arvore, vertice escolhido e arestas)
 
 3) Saida
    - Na tela: semente, resultado do verificador, numero de folhas e as arestas
      da arvore no formato do csacademy
    - Em resultados.csv: uma linha por execucao com data/hora, instancia,
      algoritmo, parametros, semente, tempo, melhor valor, media e alpha da melhor
+     (colunas que o algoritmo nao usa ficam vazias)
 
 4) Rodar todos os experimentos do relatorio
    ./rodar_experimentos.sh
+   (apague ou renomeie um resultados.csv antigo antes; o script nao roda se ele existir)
 
-5) Testes do verificador
-   make teste
+5) Consolidar os resultados para as tabelas do relatorio
+   python3 scripts/consolidar.py
+   Gera consolidado.csv com melhor valor, media, tempo medio e desvios em relacao
+   a melhor solucao conhecida (scripts/bks.csv)
 
-6) Limpar
+6) Testes
+   make teste       (verificador: 7 casos)
+   make teste_alg   (algoritmos nas instancias pequenas com otimo conhecido: 12 casos)
+
+7) Limpar
    make clean
