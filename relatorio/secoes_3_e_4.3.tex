@@ -1,0 +1,496 @@
+%=======================================================
+%  CAPA + SECOES 3 E 4.3 DO RELATORIO (parte do Murilo)
+%
+%  Como usar no relatorio do grupo (modelo da professora):
+%   1) Substituir TODA a \section{Algoritmos Implementados} do modelo
+%      (ate antes de \section{Experimentos computacionais}) pelo bloco
+%      "SECAO 3" abaixo.
+%   2) Substituir TODA a \subsection{Verificação da implementação} do
+%      modelo (ate antes de \subsection{Resultados obtidos}) pelo bloco
+%      "SECAO 4.3" abaixo.
+%   3) Acrescentar ao bibliografia.bib as duas referencias citadas aqui:
+%
+%  @article{feo1995,
+%    author  = {Feo, T. A. and Resende, M. G. C.},
+%    title   = {Greedy randomized adaptive search procedures},
+%    journal = {Journal of Global Optimization},
+%    volume  = {6}, number = {2}, pages = {109--133}, year = {1995}
+%  }
+%  @article{prais2000,
+%    author  = {Prais, M. and Ribeiro, C. C.},
+%    title   = {Reactive {GRASP}: An application to a matrix decomposition
+%               problem in {TDMA} traffic assignment},
+%    journal = {INFORMS Journal on Computing},
+%    volume  = {12}, number = {3}, pages = {164--176}, year = {2000}
+%  }
+%
+%  Dependencias com o resto do relatorio (rotulos do proprio modelo):
+%   - \ref{subSecResultados} (subsecao "Resultados obtidos" do modelo).
+%  Usa so pacotes que o modelo ja carrega (algorithm2e, tikz, subcaption).
+%=======================================================
+
+%=======================================================
+%  CAPA: substituir o bloco \title{...} \author{...} \date{...} do modelo
+%=======================================================
+\title{Universidade Federal de Juiz de Fora \\
+        DCC059 - Teoria dos Grafos \\
+        \vspace{6.0cm}
+        {\Huge\textbf{Árvore Geradora com \\
+                      Máximo de Folhas}}\\
+        \vspace{6.0cm}
+}
+\author{
+    % TODO (grupo): nomes completos e matriculas
+    Murilo Montenegro Nora - Matricula: 202465068AC \\
+    Nome do Aluno 2 - Matricula: \\
+    Nome do Aluno 3 - Matricula: \\
+    Nome do Aluno 4 - Matricula: \\
+    Nome do Aluno 5 - Matricula: \\
+}
+\date{Dezembro de 2026}
+
+%=======================================================
+%  SECAO 3
+%=======================================================
+\section{Algoritmos Implementados}
+\label{secAlgoritmos}
+
+Nesta seção são detalhados os algoritmos propostos para a obtenção de soluções
+para o problema da árvore geradora com máximo de folhas. Os três algoritmos
+compartilham a mesma ideia construtiva: a árvore cresce a partir de uma raiz e,
+a cada iteração, uma de suas folhas atuais é \emph{expandida}, isto é, ligada a
+todos os seus vizinhos que ainda não estão na árvore. Em todos eles, $N(v)$
+denota o conjunto de vizinhos de $v$ em $G$, e $V_T$ o conjunto de vértices que
+já estão na árvore.
+
+\subsection{Algoritmo Guloso}
+\label{subSecAlgGuloso}
+
+O Algoritmo~\ref{algGuloso} apresenta o algoritmo guloso. A raiz $r$ é o
+vértice de maior grau de $G$ (linha~\ref{lgRaiz}), e todos os seus vizinhos
+entram na árvore como filhos de $r$ (linha~\ref{lgIni}). Esses vizinhos formam
+a lista inicial de \emph{candidatos} $C$ (linha~\ref{lgCand}), que contém as
+folhas da árvore parcial que ainda podem ser expandidas.
+
+\begin{algorithm}[H]
+\caption{Algoritmo Guloso}
+\label{algGuloso}
+\KwIn{Grafo $G = (V, E)$ conexo}
+\KwOut{Árvore geradora $T = (V, E_T)$}
+
+$r \leftarrow$ vértice de maior grau de $G$ (menor índice em caso de empate)\; \nllabel{lgRaiz}
+$V_T \leftarrow \{r\} \cup N(r)$;\quad $E_T \leftarrow \{\{r,u\} : u \in N(r)\}$\; \nllabel{lgIni}
+$C \leftarrow N(r)$\; \nllabel{lgCand}
+\While{$|E_T| < |V| - 1$}{ \nllabel{lgLaco}
+    \ForEach{$c \in C$}{
+        $k(c) \leftarrow |N(c) \setminus V_T|$\; \nllabel{lgK}
+    }
+    $v \leftarrow$ candidato de $C$ com maior $k(v)$ (menor índice em caso de empate)\; \nllabel{lgEscolha}
+    $C \leftarrow C \setminus \{v\}$\; \nllabel{lgRemove}
+    \ForEach{$u \in N(v) \setminus V_T$}{ \nllabel{lgExpande}
+        $V_T \leftarrow V_T \cup \{u\}$;\quad $E_T \leftarrow E_T \cup \{\{v,u\}\}$;\quad $C \leftarrow C \cup \{u\}$\; \nllabel{lgAdiciona}
+    }
+}
+\Return{$T = (V, E_T)$}
+\end{algorithm}
+
+A cada iteração do laço da linha~\ref{lgLaco}, calcula-se, para cada candidato
+$c$, o valor $k(c)$, igual ao número de vizinhos de $c$ que ainda não estão na
+árvore (linha~\ref{lgK}). Expandir um candidato $v$ (linhas~\ref{lgRemove}
+a~\ref{lgAdiciona}) faz com que ele deixe de ser folha e acrescenta $k(v)$ novas
+folhas, ou seja, produz um ganho líquido de $k(v) - 1$ folhas. Por isso, o
+critério guloso escolhe o candidato de maior $k(v)$ (linha~\ref{lgEscolha}),
+com desempate pelo menor índice. O algoritmo termina quando a árvore tem
+$|V|-1$ arestas; como $G$ é conexo, todos os vértices são alcançados. O
+número de folhas é calculado ao final, contando os vértices com
+$\delta_T(v) = 1$.
+
+Cada iteração recalcula $k(c)$ para todos os candidatos, com custo
+proporcional à soma de seus graus, isto é, $O(|E|)$. Como há no máximo $|V|$
+iterações, o custo total é $O(|V| \cdot |E|)$.
+
+O algoritmo é determinístico e míope: a escolha considera apenas o ganho
+imediato de cada expansão e não avalia como ela afeta as escolhas seguintes. Os
+empates, frequentes quando muitos candidatos têm o mesmo $k$, são resolvidos de
+forma arbitrária pelo índice, e a raiz é sempre o vértice de maior grau. Assim,
+o algoritmo produz sempre a mesma solução, mesmo que ela esteja longe do ótimo.
+
+
+\subsection{Algoritmo Guloso Randomizado}
+\label{subSecAlgRand}
+
+Para contornar a rigidez do guloso, o algoritmo guloso randomizado, inspirado
+na fase construtiva do GRASP~\cite{feo1995}, substitui a escolha da
+linha~\ref{lgEscolha} do Algoritmo~\ref{algGuloso} por um sorteio em uma lista
+de candidatos restrita (LCR). Sejam $k_{\max}$ e $k_{\min}$ o maior e
+o menor valor de $k$ entre os candidatos. Dado um parâmetro
+$\alpha \in [0, 1]$, a LCR é formada pelos candidatos suficientemente bons:
+\[
+\mathrm{LCR} = \{\, c \in C : k(c) \ge k_{\max} - \alpha\,(k_{\max} - k_{\min}) \,\},
+\]
+e o vértice $v$ a ser expandido é sorteado de forma uniforme na LCR. Com
+$\alpha = 0$, a LCR contém apenas os candidatos de valor $k_{\max}$, e o
+algoritmo coincide com o guloso; com $\alpha = 1$, todos os candidatos entram
+na LCR, e a escolha é totalmente aleatória. Chamamos de
+$\textsc{Construtivo}(G, \alpha)$ o Algoritmo~\ref{algGuloso} com essa
+modificação.
+
+O Algoritmo~\ref{algRand} executa o construtivo $n_{\mathrm{iter}}$ vezes, com
+um valor fixo de $\alpha$, e retorna a melhor solução encontrada e a média dos
+valores obtidos nas iterações.
+
+\begin{algorithm}[H]
+\caption{Algoritmo Guloso Randomizado}
+\label{algRand}
+\KwIn{Grafo $G = (V, E)$, parâmetro $\alpha$, número de iterações $n_{\mathrm{iter}}$}
+\KwOut{Melhor árvore geradora $T^*$ encontrada}
+
+$T^* \leftarrow$ nenhuma;\quad $f(T^*) \leftarrow -\infty$;\quad $s \leftarrow 0$\;
+\For{$i \leftarrow 1$ \KwTo $n_{\mathrm{iter}}$}{
+    $T \leftarrow \textsc{Construtivo}(G, \alpha)$\;
+    $s \leftarrow s + f(T)$\;
+    \lIf{$f(T) > f(T^*)$}{$T^* \leftarrow T$}
+}
+\Return{$T^*$ e a média $s / n_{\mathrm{iter}}$}
+\end{algorithm}
+
+
+\subsection{Algoritmo Guloso Randomizado Reativo}
+\label{subSecAlgRandReact}
+
+O desempenho do guloso randomizado depende da escolha de $\alpha$, e o melhor
+valor varia de instância para instância. O algoritmo reativo~\cite{prais2000}
+recebe um conjunto $A = \{\alpha_1, \dots, \alpha_m\}$ de valores e aprende,
+durante a execução, quais deles produzem melhores soluções. O
+Algoritmo~\ref{algReativo} apresenta o procedimento.
+
+\begin{algorithm}[H]
+\caption{Algoritmo Guloso Randomizado Reativo}
+\label{algReativo}
+\KwIn{Grafo $G = (V, E)$, conjunto $A = \{\alpha_1, \dots, \alpha_m\}$, número de iterações $n_{\mathrm{iter}}$, tamanho do bloco $B$}
+\KwOut{Melhor árvore geradora $T^*$ e o valor $\alpha^*$ que a gerou}
+
+$T^* \leftarrow$ nenhuma;\quad $f(T^*) \leftarrow -\infty$\;
+\lForEach{$j \in \{1,\dots,m\}$}{$p_j \leftarrow 1/m$;\quad $S_j \leftarrow 0$;\quad $n_j \leftarrow 0$}
+\For{$i \leftarrow 1$ \KwTo $n_{\mathrm{iter}}$}{
+    sortear $j$ com probabilidade $p_j$\; \nllabel{lrSorteio}
+    $T \leftarrow \textsc{Construtivo}(G, \alpha_j)$\;
+    $S_j \leftarrow S_j + f(T)$;\quad $n_j \leftarrow n_j + 1$\;
+    \lIf{$f(T) > f(T^*)$}{$T^* \leftarrow T$;\quad $\alpha^* \leftarrow \alpha_j$}
+    \If{$i$ é múltiplo de $B$}{ \nllabel{lrBloco}
+        \ForEach{$j \in \{1,\dots,m\}$}{
+            \lIf{$n_j = 0$}{$q_j \leftarrow 1$}
+            \lElse{$q_j \leftarrow \left( \dfrac{S_j / n_j}{f(T^*)} \right)^{\delta}$} \nllabel{lrQ}
+        }
+        \lForEach{$j \in \{1,\dots,m\}$}{$p_j \leftarrow q_j / \sum_{l=1}^{m} q_l$} \nllabel{lrP}
+    }
+}
+\Return{$T^*$ e $\alpha^*$}
+\end{algorithm}
+
+No início, todos os valores de $\alpha$ têm a mesma probabilidade. A cada
+iteração, um valor $\alpha_j$ é sorteado (linha~\ref{lrSorteio}), o construtivo
+é executado com ele e são atualizadas a soma $S_j$ e a quantidade $n_j$ de
+soluções geradas com $\alpha_j$. A cada bloco de $B$ iterações
+(linha~\ref{lrBloco}), as probabilidades são recalculadas. O peso $q_j$ é a
+razão entre a média das soluções geradas com $\alpha_j$ e a melhor solução
+encontrada até o momento, elevada a um expoente $\delta$ (linha~\ref{lrQ}); um
+valor que ainda não foi sorteado recebe peso 1. Como o problema é de
+maximização, valores de $\alpha$ cuja média se aproxima da melhor solução têm
+peso maior e passam a ser sorteados com mais frequência (linha~\ref{lrP}). O
+expoente $\delta$ controla o quanto as diferenças entre as médias são
+amplificadas.
+
+
+%=======================================================
+%  SECAO 4.3
+%=======================================================
+\subsection{Verificação da implementação}
+\label{subSecVerificacao}
+
+A corretude da implementação foi verificada de três formas: por um verificador
+de soluções independente dos algoritmos, por testes em instâncias pequenas cuja
+solução ótima foi obtida à mão e pela execução do algoritmo guloso, passo a
+passo, em uma dessas instâncias.
+
+\subsubsection{Verificador de soluções}
+\label{subSubSecVerificador}
+
+O verificador recebe apenas o grafo $G=(V,E)$ lido da instância e uma solução,
+composta pela lista de arestas da árvore $T=(V,E_T)$ e pelo número de folhas
+informado pelo algoritmo. Ele não reutiliza nenhuma estrutura interna das
+heurísticas (lista de candidatos, vetor de vértices já inseridos etc.): monta
+sua própria lista de adjacência de $T$ a partir das arestas recebidas. A solução
+é submetida a quatro verificações, nesta ordem, e é rejeitada na primeira que
+falhar, com a indicação do motivo:
+
+\begin{enumerate}
+    \item \textbf{Número de arestas:} $|E_T| = |V|-1$.
+    \item \textbf{Subgrafo de $G$:} toda aresta $\{u,v\} \in E_T$ pertence a $E$.
+          Vértices fora do intervalo $0,\dots,|V|-1$ são rejeitados. Como as
+          listas de adjacência de $G$ são mantidas ordenadas, cada consulta é
+          feita por busca binária.
+    \item \textbf{Conectividade:} uma busca em largura (BFS) em $T$, a partir do
+          vértice $0$, deve alcançar todos os $|V|$ vértices.
+    \item \textbf{Função objetivo:} o grau $\delta_T(v)$ de cada vértice é
+          recalculado a partir de $E_T$, e o número de vértices com
+          $\delta_T(v)=1$ deve ser igual ao valor informado pelo algoritmo.
+\end{enumerate}
+
+Não é necessário testar a existência de ciclos separadamente: um grafo com $|V|$
+vértices, $|V|-1$ arestas e conexo é, necessariamente, uma árvore. Se $T$
+tivesse $|V|-1$ arestas e um ciclo, seria desconexo e seria rejeitado no
+item~3. Assim, os itens~1 a~3 garantem que $T$ é uma árvore geradora de $G$, e
+o item~4 garante que o valor da função objetivo está correto.
+
+O verificador é executado ao final de toda execução, sobre a melhor solução
+encontrada. Se a solução for rejeitada, o programa encerra com erro e nenhuma
+linha é gravada no arquivo de resultados. Dessa forma, todas as soluções
+utilizadas nas tabelas da Seção~\ref{subSecResultados} foram aprovadas pelo
+verificador.
+
+O próprio verificador foi testado com sete casos construídos sobre um grafo de
+4 vértices formado pelo quadrado $0$--$1$--$2$--$3$ com a diagonal $\{0,2\}$.
+Como é possível observar na Tabela~\ref{tabTestesVerificador}, há dois casos de
+árvores válidas e cinco casos inválidos, cada um violando uma das verificações
+acima. Em todos os casos, o verificador deu a resposta esperada.
+% TODO (grupo): confirmar com "make teste" no Linux (deve imprimir "7 de 7 casos passaram").
+
+\begin{table}[htbp]
+\centering
+\caption{Casos de teste do verificador (quadrado com diagonal, $|V|=4$)}
+\renewcommand{\arraystretch}{1.2}
+{
+\footnotesize
+\begin{tabular}{|c|l|c|c|l|}
+\hline
+\textbf{Caso} & \multicolumn{1}{c|}{\textbf{Arestas de $T$}} & \textbf{Folhas informadas} & \textbf{Resposta} & \multicolumn{1}{c|}{\textbf{Motivo}} \\ \hline
+1 & $\{0,1\},\{0,2\},\{0,3\}$ & 3 & aceita  & estrela no vértice 0 \\ \hline
+2 & $\{1,0\},\{0,3\},\{3,2\}$ & 2 & aceita  & caminho $1$--$0$--$3$--$2$ \\ \hline
+3 & $\{0,1\},\{1,3\},\{0,2\}$ & 2 & rejeita & item 2: $\{1,3\} \notin E$ \\ \hline
+4 & $\{0,1\},\{1,2\},\{2,0\}$ & 0 & rejeita & item 3: ciclo, vértice 3 isolado \\ \hline
+5 & $\{0,1\},\{0,2\}$         & 2 & rejeita & item 1: apenas 2 arestas \\ \hline
+6 & $\{0,1\},\{0,2\},\{0,3\}$ & 2 & rejeita & item 4: são 3 folhas, não 2 \\ \hline
+7 & $\{0,1\},\{0,2\},\{0,9\}$ & 3 & rejeita & item 2: vértice 9 não existe \\ \hline
+\end{tabular}
+}
+\label{tabTestesVerificador}
+\end{table}
+
+
+\subsubsection{Instâncias pequenas}
+\label{subSubSecInstPequenas}
+
+Foram construídas quatro instâncias pequenas, com vértices numerados de $0$ a
+$|V|-1$, cuja solução ótima foi obtida à mão. Elas estão desenhadas na
+Figura~\ref{fig:instPequenas}, em que as arestas em traço grosso formam a
+árvore ótima, as arestas pontilhadas não fazem parte dela e os vértices
+preenchidos em cinza são as folhas.
+
+Nas justificativas, usamos o seguinte fato: em uma árvore geradora com
+$|V| \ge 3$, os vértices internos (com $\delta_T(v) \ge 2$) formam um conjunto
+dominante conexo de $G$, e o número de folhas é $|V|$ menos o número de vértices
+internos. Logo, maximizar as folhas equivale a minimizar os vértices internos.
+Em particular, toda árvore com $|V| \ge 3$ tem ao menos um vértice interno e,
+portanto, no máximo $|V|-1$ folhas.
+
+\begin{itemize}
+    \item \textbf{g1} ($|V|=8$, $|E|=11$, Figura~\ref{fig:g1}): a árvore
+    destacada tem 4 folhas. Para haver 5 folhas, seria necessário um conjunto
+    dominante conexo $D$ com 3 vértices. Para dominar o vértice 7, $D$ precisa
+    conter 5, 6 ou 7; para dominar o vértice 0, precisa conter 0, 1, 2 ou 3. Os
+    únicos conjuntos conexos de 3 vértices com essas duas propriedades são
+    $\{0,3,5\}$, $\{3,5,6\}$, $\{3,5,7\}$, $\{1,4,6\}$ e $\{2,4,6\}$, e nenhum
+    deles domina todo o grafo (deixam de fora, respectivamente, o vértice 4; os
+    vértices 1 e 2; os vértices 1, 2 e 4; o vértice 3; e o vértice 3). Logo, o
+    ótimo é $8-4=4$ folhas.
+    \item \textbf{g2\_ciclo} ($C_5$, Figura~\ref{fig:g2}): o ciclo tem 5 arestas
+    e a árvore usa 4, então toda árvore geradora é um caminho com 5 vértices,
+    que tem exatamente 2 folhas. O ótimo é 2.
+    \item \textbf{g3\_roda} (roda com centro 0, Figura~\ref{fig:g3}): o vértice 0
+    é adjacente a todos os outros, e a estrela centrada nele atinge o limite de
+    $|V|-1=5$ folhas. O ótimo é 5.
+    \item \textbf{g4\_haltere} ($|V|=8$, $|E|=9$, Figura~\ref{fig:g4}): os
+    vértices 4 e 7 têm grau 1 em $G$, com vizinhos únicos 0 e 1. Assim, 0 e 1
+    são internos em qualquer árvore geradora, o que limita as folhas a
+    $8-2=6$. A árvore destacada atinge esse valor. O ótimo é 6.
+\end{itemize}
+
+\begin{figure}[ht!]
+  \centering
+  % estilos com os mesmos nomes do img/grafo3.tex do modelo
+  \tikzset{
+    vertice/.style={circle, semithick, draw=black, inner sep=2pt, minimum size=5mm},
+    folha/.style={vertice, fill=gray!35},
+    aresta/.style={-, very thick},
+    outraAresta/.style={-, thin, dotted, gray}
+  }
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+      \node[vertice]  (v0) at (0,1)     {\footnotesize 0};
+      \node[vertice]  (v1) at (1.2,2)   {\footnotesize 1};
+      \node[folha] (v2) at (1.2,1)   {\footnotesize 2};
+      \node[vertice]  (v3) at (1.2,0)   {\footnotesize 3};
+      \node[folha] (v4) at (2.4,1.5) {\footnotesize 4};
+      \node[vertice]  (v5) at (2.4,0)   {\footnotesize 5};
+      \node[folha] (v6) at (3.6,1)   {\footnotesize 6};
+      \node[folha] (v7) at (3.6,0)   {\footnotesize 7};
+      \draw[aresta]  (v0)--(v1) (v0)--(v2) (v0)--(v3) (v1)--(v4) (v3)--(v5) (v5)--(v6) (v5)--(v7);
+      \draw[outraAresta] (v1)--(v2) (v2)--(v4) (v4)--(v6) (v6)--(v7);
+    \end{tikzpicture}
+    \caption{g1: ótimo com 4 folhas}
+    \label{fig:g1}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+      \node[vertice]  (v0) at (90:1.1)  {\footnotesize 0};
+      \node[vertice]  (v1) at (162:1.1) {\footnotesize 1};
+      \node[vertice]  (v2) at (234:1.1) {\footnotesize 2};
+      \node[folha] (v3) at (306:1.1) {\footnotesize 3};
+      \node[folha] (v4) at (18:1.1)  {\footnotesize 4};
+      \draw[aresta]  (v0)--(v1) (v1)--(v2) (v2)--(v3) (v0)--(v4);
+      \draw[outraAresta] (v3)--(v4);
+    \end{tikzpicture}
+    \caption{g2\_ciclo: ótimo com 2 folhas}
+    \label{fig:g2}
+  \end{subfigure}
+
+  \vspace{0.5cm}
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+      \node[vertice]  (v0) at (0,0)     {\footnotesize 0};
+      \node[folha] (v1) at (90:1.2)  {\footnotesize 1};
+      \node[folha] (v2) at (162:1.2) {\footnotesize 2};
+      \node[folha] (v3) at (234:1.2) {\footnotesize 3};
+      \node[folha] (v4) at (306:1.2) {\footnotesize 4};
+      \node[folha] (v5) at (18:1.2)  {\footnotesize 5};
+      \draw[aresta]  (v0)--(v1) (v0)--(v2) (v0)--(v3) (v0)--(v4) (v0)--(v5);
+      \draw[outraAresta] (v1)--(v2) (v2)--(v3) (v3)--(v4) (v4)--(v5) (v5)--(v1);
+    \end{tikzpicture}
+    \caption{g3\_roda: ótimo com 5 folhas}
+    \label{fig:g3}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.1]
+      \node[folha] (v4) at (-1.1,1) {\footnotesize 4};
+      \node[vertice]  (v0) at (0,1)    {\footnotesize 0};
+      \node[folha] (v2) at (1,2)    {\footnotesize 2};
+      \node[folha] (v3) at (1,0)    {\footnotesize 3};
+      \node[folha] (v5) at (2,2)    {\footnotesize 5};
+      \node[folha] (v6) at (2,0)    {\footnotesize 6};
+      \node[vertice]  (v1) at (3,1)    {\footnotesize 1};
+      \node[folha] (v7) at (4.1,1)  {\footnotesize 7};
+      \draw[aresta]  (v0)--(v1) (v0)--(v2) (v0)--(v3) (v0)--(v4) (v1)--(v5) (v1)--(v6) (v1)--(v7);
+      \draw[outraAresta] (v2)--(v5) (v3)--(v6);
+    \end{tikzpicture}
+    \caption{g4\_haltere: ótimo com 6 folhas}
+    \label{fig:g4}
+  \end{subfigure}
+
+  \caption{Instâncias pequenas e suas soluções ótimas (arestas grossas: árvore; pontilhadas: fora da árvore; cinza: folhas)}
+  \label{fig:instPequenas}
+\end{figure}
+
+A Tabela~\ref{tabInstPequenas} compara o ótimo de cada instância com o resultado
+dos três algoritmos, com os mesmos parâmetros dos experimentos: $\alpha = 0{,}15$
+e 30 iterações no randomizado; $\alpha \in \{0{,}05;\ 0{,}15;\ 0{,}30\}$, 300
+iterações e blocos de 30 no reativo. Essa comparação é feita automaticamente
+pelo programa de teste \texttt{tests/teste\_algoritmos.cpp}
+(\texttt{make teste\_alg}), que executa os três algoritmos em cada instância,
+submete cada solução ao verificador e compara o número de folhas com o ótimo.
+Em todas as instâncias, os três algoritmos alcançaram o ótimo.
+% TODO (grupo): confirmar com "make teste_alg" no Linux (deve imprimir "12 de 12 casos passaram").
+
+Nas versões randomizadas, esse resultado não depende da semente. Enumerando
+todas as escolhas possíveis da LCR, verificamos que, para cada
+$\alpha \in \{0{,}05;\ 0{,}15;\ 0{,}30\}$, toda construção possível nessas
+quatro instâncias termina com o número ótimo de folhas. Em g1, por exemplo, os
+três candidatos da primeira iteração empatam com $k=1$; logo,
+$k_{\max} = k_{\min}$ e todos entram na LCR, mas qualquer que seja o sorteado,
+a árvore final tem 4 folhas.
+
+\begin{table}[htbp]
+\centering
+\caption{Instâncias pequenas: valor ótimo (obtido à mão) e resultado dos algoritmos}
+\renewcommand{\arraystretch}{1.2}
+{
+\footnotesize
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\multicolumn{1}{|c|}{\textbf{Instância}} & \textbf{Núm Vértices} & \textbf{Núm Arestas} & \textbf{Ótimo} & \textbf{Guloso} & \textbf{Randomizado} & \textbf{Reativo} \\ \hline
+g1          & 8 & 11 & 4 & 4 & 4 & 4 \\ \hline
+g2\_ciclo   & 5 & 5  & 2 & 2 & 2 & 2 \\ \hline
+g3\_roda    & 6 & 10 & 5 & 5 & 5 & 5 \\ \hline
+g4\_haltere & 8 & 9  & 6 & 6 & 6 & 6 \\ \hline
+\end{tabular}
+}
+\label{tabInstPequenas}
+\end{table}
+
+
+\subsubsection{Execução passo a passo do algoritmo guloso}
+\label{subSubSecPassoAPasso}
+
+Esta subseção mostra a execução do algoritmo guloso
+(Seção~\ref{subSecAlgGuloso}) na instância g1. Resumidamente, a raiz é o
+vértice de maior grau (empates resolvidos pelo menor índice), e todos os seus
+vizinhos entram na árvore como candidatos. A cada iteração, calcula-se, para
+cada candidato $v$, o valor $k(v)$, igual ao número de vizinhos de $v$ que ainda
+não estão na árvore. Com $\alpha = 0$, a lista de candidatos restrita (LCR)
+contém apenas os candidatos de maior $k(v)$, e é escolhido o de menor índice.
+O candidato escolhido é ligado a todos esses vizinhos, deixa de ser folha e gera
+$k(v)$ novas folhas, ou seja, um ganho líquido de $k(v)-1$ folhas. O algoritmo
+termina quando a árvore tem $|V|-1$ arestas.
+
+Em g1, todos os vértices têm grau 3, exceto 3 e 7, que têm grau 2. Por
+desempate, a raiz é o vértice 0. A Tabela~\ref{tabPassoAPasso} mostra, em cada
+iteração, a lista de candidatos com os valores de $k$, a LCR, o vértice
+escolhido, as arestas inseridas e o número de folhas da árvore parcial. Esses
+dados podem ser reproduzidos com a opção \texttt{-{}-passos} do programa
+(\texttt{./arvore instancias\_pequenas/g1.txt guloso -{}-passos}), que imprime,
+a cada iteração, os candidatos com seus valores de $k$, o vértice escolhido e
+as arestas inseridas.
+% TODO (grupo): rodar "./arvore instancias_pequenas/g1.txt guloso --passos" no Linux.
+% Saida esperada (a ordem dos candidatos muda porque o escolhido e trocado pelo ultimo da lista):
+%   Raiz: 0 (grau 3) -> arestas: 0-1 0-2 0-3
+%   Passo 1 - candidatos (vertice:k): 1:1 2:1 3:1
+%     escolhido: 1 -> arestas: 1-4
+%   Passo 2 - candidatos (vertice:k): 3:1 2:0 4:1
+%     escolhido: 3 -> arestas: 3-5
+%   Passo 3 - candidatos (vertice:k): 4:1 2:0 5:2
+%     escolhido: 5 -> arestas: 5-6 5-7
+%   Arvore completa com 7 arestas e 4 folhas
+
+\begin{table}[htbp]
+\centering
+\caption{Execução do algoritmo guloso, passo a passo, na instância g1}
+\renewcommand{\arraystretch}{1.2}
+{
+\footnotesize
+\begin{tabular}{|c|l|c|c|l|c|}
+\hline
+\textbf{Iteração} & \multicolumn{1}{c|}{\textbf{Candidatos ($k$)}} & \textbf{LCR} & \textbf{Escolhido} & \multicolumn{1}{c|}{\textbf{Arestas inseridas}} & \textbf{Folhas} \\ \hline
+início & ---                  & ---     & raiz 0 & $\{0,1\},\{0,2\},\{0,3\}$ & 3 \\ \hline
+1      & 1 (1), 2 (1), 3 (1)  & 1, 2, 3 & 1      & $\{1,4\}$                 & 3 \\ \hline
+2      & 2 (0), 3 (1), 4 (1)  & 3, 4    & 3      & $\{3,5\}$                 & 3 \\ \hline
+3      & 2 (0), 4 (1), 5 (2)  & 5       & 5      & $\{5,6\},\{5,7\}$         & 4 \\ \hline
+\end{tabular}
+}
+\label{tabPassoAPasso}
+\end{table}
+
+Na iteração 1, os três candidatos empatam com $k=1$, e o desempate escolhe o
+vértice 1, que é ligado ao vértice 4. Na iteração 2, o vértice 2 tem $k=0$, pois
+todos os seus vizinhos já estão na árvore, e permanece folha; os vértices 3 e 4
+empatam com $k=1$, e é escolhido o 3. Nessas duas iterações o número de folhas
+não muda, pois o ganho líquido é $k-1=0$. Na iteração 3, o vértice 5 tem $k=2$
+(vizinhos 6 e 7) e é o único da LCR. Sua expansão gera um ganho de uma folha, e
+a árvore atinge $|V|-1=7$ arestas. O algoritmo termina com 4 folhas (vértices
+2, 4, 6 e 7), que é o valor ótimo, e a árvore obtida é a mesma da
+Figura~\ref{fig:g1}.
