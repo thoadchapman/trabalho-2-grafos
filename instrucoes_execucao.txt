@@ -5,6 +5,8 @@ Requisitos: g++ 7 ou superior (C++17), make e python3 (so para consolidar os res
 1) Compilar
    make
    Gera o executavel ./arvore
+   Sem make: g++ -std=c++17 -O3 -Iinclude src/*.cpp -o arvore
+   (os cabecalhos ficam em include/, entao -Iinclude e obrigatorio)
 
 2) Executar
    ./arvore <instancia> <guloso|rand|reativo> [alpha(s)] [iteracoes] [bloco] [semente] [--passos]
@@ -38,6 +40,10 @@ Requisitos: g++ 7 ou superior (C++17), make e python3 (so para consolidar os res
    python3 scripts/consolidar.py
    Gera consolidado.csv com melhor valor, media, tempo medio e desvios em relacao
    a melhor solucao conhecida (scripts/bks.csv)
+
+   Para gerar as tabelas LaTeX por instancia e o consolidado de todas as instancias:
+   python3 scripts/gerar_tabelas.py resultados.csv scripts/bks.csv .
+   Gera tabelas_resultados.tex, resumo_resultados.txt e consolidado_por_instancia.csv
 
 6) Testes
    make teste       (verificador: 7 casos)
